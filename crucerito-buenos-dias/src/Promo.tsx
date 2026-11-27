@@ -26,6 +26,7 @@ export type PromoProps = {
   tituloSize?: number;
   porSize?: number;
   latido?: number;
+  sinLogo?: boolean;
 };
 
 const NARANJA = "#E8743B";
@@ -106,6 +107,7 @@ export const Promo: React.FC<PromoProps> = ({
   tituloSize = 156,
   porSize = 68,
   latido = 0.06,
+  sinLogo = false,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -377,8 +379,16 @@ export const Promo: React.FC<PromoProps> = ({
           whiteSpace: "nowrap",
         }}
       >
-        <Img src={staticFile("logo.png")} style={{ width: 124, height: 124, display: "block" }} />
-        <div style={{ display: "flex", flexDirection: "column" }}>
+        {!sinLogo && (
+          <Img src={staticFile("logo.png")} style={{ width: 124, height: 124, display: "block" }} />
+        )}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: sinLogo ? "center" : "flex-start",
+          }}
+        >
           <div
             style={{
               fontFamily: bungee,
