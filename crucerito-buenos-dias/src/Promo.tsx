@@ -23,6 +23,9 @@ export type PromoProps = {
   precio?: string;
   precioSize?: number;
   tacos?: number;
+  tituloSize?: number;
+  porSize?: number;
+  latido?: number;
 };
 
 const NARANJA = "#E8743B";
@@ -100,6 +103,9 @@ export const Promo: React.FC<PromoProps> = ({
   precio = "$99",
   precioSize,
   tacos = 5,
+  tituloSize = 156,
+  porSize = 68,
+  latido = 0.06,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -171,7 +177,7 @@ export const Promo: React.FC<PromoProps> = ({
   });
   const precioScaleIn = interpolate(precioEntry, [0, 1], [1.6, 1]);
   // Latido: 5.6–6.2 s, 1 → 1.06 → 1.
-  const precioPulse = interpolate(frame, [s(5.6), s(5.9), s(6.2)], [1, 1.06, 1], CLAMP);
+  const precioPulse = interpolate(frame, [s(5.6), s(5.9), s(6.2)], [1, 1 + latido, 1], CLAMP);
 
   // Firma: sube 30px y aparece 4.6–5.2 s.
   const signY = interpolate(frame, [s(4.6), s(5.2)], [30, 0], { ...CLAMP, easing: EASE_OUT });
@@ -259,7 +265,7 @@ export const Promo: React.FC<PromoProps> = ({
           <div
             style={{
               fontFamily: bungee,
-              fontSize: 156,
+              fontSize: tituloSize,
               lineHeight: 1,
               color: t.texto,
               opacity: tacosOpacity,
@@ -332,7 +338,7 @@ export const Promo: React.FC<PromoProps> = ({
               alignItems: "flex-end",
               fontFamily: archivo,
               fontWeight: 900,
-              fontSize: 68,
+              fontSize: porSize,
               lineHeight: 0.95,
               textTransform: "uppercase",
               color: t.texto,
