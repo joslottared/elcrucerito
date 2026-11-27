@@ -15,7 +15,15 @@ const { fontFamily: bungee } = loadBungee();
 const { fontFamily: archivo } = loadArchivo("normal", { weights: ["600", "900"] });
 
 export type Tema = "clara" | "oscura";
-export type PromoProps = { tema: Tema };
+export type PromoProps = {
+  tema: Tema;
+  titulo?: string;
+  bebida?: string;
+  bebidaSize?: number;
+  precio?: string;
+  precioSize?: number;
+  tacos?: number;
+};
 
 const NARANJA = "#E8743B";
 const AMARILLO = "#F2C14E";
@@ -45,13 +53,19 @@ const BODY_BOTTOM = 1120;
 const CLAMP = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const EASE_OUT = Easing.out(Easing.cubic);
 
-// Un taco de la fila: brinca en su turno (cada 0.12 s desde 2.1 s) y luego flota.
-const TacoIcon: React.FC<{ src: string; index: number }> = ({ src, index }) => {
+// Un taco de la fila: brinca en su turno y luego flota.
+const TacoIcon: React.FC<{
+  src: string;
+  index: number;
+  w: number;
+  h: number;
+  stagger: number;
+}> = ({ src, index, w, h, stagger }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const s = (sec: number) => sec * fps;
 
-  const start = s(2.1) + index * s(0.12);
+  const start = s(2.1) + index * s(stagger);
   const entry = spring({
     frame: Math.max(0, frame - start),
     fps,
@@ -66,23 +80,38 @@ const TacoIcon: React.FC<{ src: string; index: number }> = ({ src, index }) => {
   return (
     <div
       style={{
-        width: 120,
-        height: 92,
+        width: w,
+        height: h,
         flexShrink: 0,
         transformOrigin: "50% 100%",
         transform: `translateY(${floatY}px) scale(${entry})`,
       }}
     >
-      <Img src={staticFile(src)} style={{ width: 120, height: 92, display: "block" }} />
+      <Img src={staticFile(src)} style={{ width: w, height: h, display: "block" }} />
     </div>
   );
 };
 
-export const Promo: React.FC<PromoProps> = ({ tema }) => {
+export const Promo: React.FC<PromoProps> = ({
+  tema,
+  titulo = "5 TACOS",
+  bebida = "Y UNA BEBIDA",
+  bebidaSize = 72,
+  precio = "$99",
+  precioSize,
+  tacos = 5,
+}) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const s = (sec: number) => sec * fps;
   const t = TEMAS[tema];
+
+  // Con 5 tacos o menos: una fila grande. Con más: dos filas de tacos chicos.
+  const big = tacos <= 5;
+  const rows = big ? [tacos] : [Math.ceil(tacos / 2), Math.floor(tacos / 2)];
+  const tacoW = big ? 120 : 72;
+  const tacoH = big ? 92 : 55;
+  const stagger = big ? 0.12 : 0.06;
 
   // Franja naranja: baja de -150 a 0 en 0–0.5 s.
   const bandY = interpolate(frame, [0, s(0.5)], [-BAND_H, 0], { ...CLAMP, easing: EASE_OUT });
@@ -100,7 +129,7 @@ export const Promo: React.FC<PromoProps> = ({ tema }) => {
         config: { damping: 9, stiffness: 180 },
       });
 
-  // 5 TACOS: 1.0–1.6 s, escala 1.35 → 1 con spring (damping ~10), aparece rápido.
+  // Título: 1.0–1.6 s, escala 1.35 → 1 con spring (damping ~10), aparece rápido.
   const tacosStart = s(1.0);
   const tacosOpacity = interpolate(frame, [tacosStart, tacosStart + s(0.13)], [0, 1], CLAMP);
   const tacosEntry =
@@ -113,12 +142,12 @@ export const Promo: React.FC<PromoProps> = ({ tema }) => {
         config: { damping: 10 },
       });
 
-  // Y UNA BEBIDA: sube 40px y aparece 1.5–1.95 s.
+  // Subtítulo: sube 40px y aparece 1.5–1.95 s.
   const bebidaY = interpolate(frame, [s(1.5), s(1.95)], [40, 0], { ...CLAMP, easing: EASE_OUT });
   const bebidaOpacity = interpolate(frame, [s(1.5), s(1.95)], [0, 1], CLAMP);
 
-  // Vaso: 0.2 s después del quinto taco (inicio 2.1 + 4·0.12 + 0.2 s).
-  const vasoStart = s(2.1) + 4 * s(0.12) + s(0.2);
+  // Vaso: 0.2 s después del último taco en entrar.
+  const vasoStart = s(2.1) + (tacos - 1) * s(stagger) + s(0.2);
   const vasoEntry = spring({
     frame: Math.max(0, frame - vasoStart),
     fps,
@@ -131,7 +160,7 @@ export const Promo: React.FC<PromoProps> = ({ tema }) => {
   const porX = interpolate(frame, [s(3.4), s(3.8)], [-50, 0], { ...CLAMP, easing: EASE_OUT });
   const porOpacity = interpolate(frame, [s(3.4), s(3.8)], [0, 1], CLAMP);
 
-  // $99: 3.7–4.4 s, escala 1.6 → 1 con spring (damping ~8, un rebote), aparece en 4 frames.
+  // Precio: 3.7–4.4 s, escala 1.6 → 1 con spring (damping ~8, un rebote), aparece en 4 frames.
   const precioStart = s(3.7);
   const precioOpacity = interpolate(frame, [precioStart, precioStart + 4], [0, 1], CLAMP);
   const precioEntry = spring({
@@ -155,9 +184,9 @@ export const Promo: React.FC<PromoProps> = ({ tema }) => {
         lineHeight: 1,
         whiteSpace: "nowrap",
         ...(tema === "oscura"
-          ? { fontSize: 250, color: AMARILLO }
+          ? { fontSize: precioSize ?? 250, color: AMARILLO }
           : {
-              fontSize: 230,
+              fontSize: precioSize ?? 230,
               color: AZUL_NOCHE,
               backgroundColor: AMARILLO,
               padding: "18px 36px 4px",
@@ -165,9 +194,11 @@ export const Promo: React.FC<PromoProps> = ({ tema }) => {
             }),
       }}
     >
-      $99
+      {precio}
     </div>
   );
+
+  let tacoIndex = 0;
 
   return (
     <AbsoluteFill
@@ -236,13 +267,13 @@ export const Promo: React.FC<PromoProps> = ({ tema }) => {
               whiteSpace: "nowrap",
             }}
           >
-            5 TACOS
+            {titulo}
           </div>
           <div
             style={{
               marginTop: 10,
               fontFamily: bungee,
-              fontSize: 72,
+              fontSize: bebidaSize,
               lineHeight: 1,
               color: t.bebida,
               opacity: bebidaOpacity,
@@ -250,15 +281,29 @@ export const Promo: React.FC<PromoProps> = ({ tema }) => {
               whiteSpace: "nowrap",
             }}
           >
-            Y UNA BEBIDA
+            {bebida}
           </div>
         </div>
 
-        {/* b. Fila de iconos: 5 tacos (gap 18), espacio 22, vaso */}
-        <div style={{ display: "flex", alignItems: "flex-end" }}>
-          <div style={{ display: "flex", alignItems: "flex-end", gap: 18 }}>
-            {[0, 1, 2, 3, 4].map((i) => (
-              <TacoIcon key={i} src={`taco-${t.iconos}.svg`} index={i} />
+        {/* b. Tacos (una fila, o dos si son más de 5) y vaso */}
+        <div style={{ display: "flex", alignItems: rows.length === 1 ? "flex-end" : "center" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: big ? 0 : 10 }}>
+            {rows.map((n, r) => (
+              <div key={r} style={{ display: "flex", alignItems: "flex-end", gap: big ? 18 : 10 }}>
+                {Array.from({ length: n }, (_, k) => {
+                  const idx = tacoIndex++;
+                  return (
+                    <TacoIcon
+                      key={k}
+                      src={`taco-${t.iconos}.svg`}
+                      index={idx}
+                      w={tacoW}
+                      h={tacoH}
+                      stagger={stagger}
+                    />
+                  );
+                })}
+              </div>
             ))}
           </div>
           <div
